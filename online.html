@@ -11,6 +11,9 @@ input,button{font:600 14px system-ui;padding:11px 12px;border-radius:8px;border:
 button{cursor:pointer}button.g{background:#00e701;color:#07140a;border-color:#00e701}button:disabled{opacity:.4}
 li{list-style:none;display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #2d3744}
 #code{font-size:32px;letter-spacing:6px;color:#00e701;text-align:center}
+.hand{display:flex;justify-content:center;gap:8px;min-height:84px;align-items:center}
+.card{width:60px;height:84px;border-radius:8px;background:#fff;color:#0f1216;display:grid;place-content:center;text-align:center;font-size:24px;font-weight:700;line-height:1.1}
+.card.red{color:#d6213c}
 #msg{color:#f59e0b;margin-top:10px;min-height:18px}
 </style></head><body>
 <main>
@@ -32,6 +35,8 @@ li{list-style:none;display:flex;justify-content:space-between;padding:10px 0;bor
 <section id="room" hidden>
 <p>Share this code with friends</p><div id="code"></div>
 <ul id="players"></ul>
+<div class="hand" id="hand" aria-live="polite"></div>
+<button class="g" id="deal">Deal</button>
 <button id="leave">Leave room</button>
 </section>
 <p id="msg" role="status"></p>
@@ -42,23 +47,47 @@ li{list-style:none;display:flex;justify-content:space-between;padding:10px 0;bor
 const db=supabase.createClient('https://rryiqibvebtendeibmka.supabase.co','sb_publishable_X7J6VQeWlW_CN7Dg976qZw_ulVFoDp8');
 const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t||'';
 const show=id=>['auth','lobby','room'].forEach(s=>$(s).hidden=s!==id);
-let timer;
+let timer,seq=0,lost=false;
+const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'};
+let shown='';
+function drawHand(cards,handNo){
+  const key=cards?handNo+cards.join():'none'+handNo;
+  if(key===shown)return;
+  shown=key;
+  if(!cards){$('hand').textContent=handNo?'You are in from the next deal.':'No cards dealt yet.';return}
+  $('hand').replaceChildren(...cards.map(c=>{
+    const el=document.createElement('div'),r=c[0]==='T'?'10':c[0];
+    el.className='card'+('hd'.includes(c[1])?' red':'');
+    el.innerText=r+'\n'+SUIT[c[1]];return el}));
+}
 
 async function refresh(){
   clearTimeout(timer);
+  const n=++seq;
   const {data:{session}}=await db.auth.getSession();
-  if(!session)return show('auth');
+  if(n!==seq)return;
+  if(!session){shown='';$('hand').replaceChildren();return show('auth')}
   const uid=session.user.id;
-  const [p,r]=await Promise.all([
+  const [p,r,h]=await Promise.all([
     db.from('profiles').select('name,chips').eq('id',uid).single(),
-    db.from('room_players').select('user_id,name,seat,rooms(code)').order('seat')]);
-  if(p.error||r.error){say((p.error||r.error).message);show('lobby');return}
+    db.from('room_players').select('user_id,name,seat,rooms(code,hand_no)').order('seat'),
+    db.from('hole_cards').select('cards').eq('user_id',uid).maybeSingle()]);
+  if(n!==seq)return; // a newer refresh has taken over
+  const err=p.error||r.error||h.error;
+  if(err){ // stay on this screen and retry
+    lost=true;say(err.message+' Retrying…');
+    if(!$('auth').hidden)show('lobby');
+    timer=setTimeout(refresh,3000);return;
+  }
+  if(lost){lost=false;say('')}
   $('me').textContent=`Hi ${p.data.name}. You have ${p.data.chips.toLocaleString()} chips.`;
-  if(!r.data.length)return show('lobby');
+  if(!r.data.length){shown='';return show('lobby')}
   $('code').textContent=r.data[0].rooms.code;
   $('players').replaceChildren(...r.data.map(x=>{
     const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');
     b.textContent=x.name+(x.user_id===uid?' (you)':'');s.textContent='Seat '+x.seat;li.append(b,s);return li}));
+  drawHand(h.data&&h.data.cards,r.data[0].rooms.hand_no);
+  $('deal').disabled=r.data.length<2;
   show('room');
   timer=setTimeout(refresh,3000);
 }
@@ -76,6 +105,7 @@ $('signup').onclick=e=>{
   run(e.target,()=>db.auth.signUp({...creds(),options:{data:{name:$('name').value.trim()}}}))};
 $('create').onclick=e=>run(e.target,()=>db.rpc('create_room'));
 $('joinbtn').onclick=e=>run(e.target,()=>db.rpc('join_room',{p_code:$('join').value}));
+$('deal').onclick=e=>run(e.target,()=>db.rpc('deal'));
 $('leave').onclick=e=>run(e.target,()=>db.rpc('leave_room'));
 $('logout').onclick=e=>run(e.target,()=>db.auth.signOut());
 refresh();
