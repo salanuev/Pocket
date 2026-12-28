@@ -30,10 +30,19 @@ i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50
 #log p{padding:6px 0;border-top:1px solid #2d3744}
 #code{letter-spacing:3px;color:#00e701}#msg{color:#f59e0b;margin:8px 0;min-height:18px;text-align:center}
 @media(max-width:600px){.seat{width:88px}.c{width:34px;height:50px;font-size:17px}.c svg{width:14px;height:14px}.cards{min-height:52px}#mid{width:200px}}
+#pill{background:#1c1d24;border-radius:10px;padding:8px 14px}#open{background:#6040e8;border:0;position:relative;display:grid;place-items:center}
+#open svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2}#open.ready:after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#00e701}
+dialog{margin:auto;width:min(440px,94vw);background:#14151b;color:#b1bad3;border:0;border-radius:16px;padding:16px;text-align:center}dialog::backdrop{background:#000b}
+#x{display:block;margin-left:auto;background:none;border:0;font-size:22px}.tabs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.tabs button{background:none;border:0;border-bottom:2px solid #333;border-radius:0}.tabs button[aria-selected=true]{color:#9b87f5;border-color:#9b87f5}
+.pane{display:grid;gap:10px;justify-items:center}h2{color:#fff;font-size:20px}
+#days{display:grid;grid-template-columns:repeat(7,1fr);width:100%;border:1px solid #333;border-radius:12px;padding:10px 2px;font-size:11px}
+#days span{display:grid;gap:6px;justify-items:center}#days em{width:30px;height:30px;border:1px dashed #555;border-radius:50%;display:grid;place-items:center;font-style:normal}
+#days .now em{border:2px solid #eab54a}#days .done em{background:#eab54a;border:0;color:#3b2a05}
+#daily,#bonus{width:100%;padding:14px;background:#6040e8;border:0;border-radius:10px}
 </style></head><body>
 <header><a href="index.html">← Solo</a><h1>Hold’em Lab</h1>
-<span class="bar" id="rewards" hidden><button id="daily"></button><button id="bonus"></button><b><i>G</i><span id="bank"></span></b></span>
-<button id="hbtn">History</button><button id="snd" aria-pressed="true">Sound on</button></header>
+<span class="bar" id="rewards" hidden><b id="pill"><i>G</i><span id="bank"></span></b><button id="open" aria-label="Wallet and bonuses"><svg viewBox="0 0 24 24"><path d="M4 7h15a1 1 0 011 1v11a1 1 0 01-1 1H5a2 2 0 01-2-2V6a2 2 0 012-2h12v3M20 11h-4a2.500 2.500 0 000 5h4"/></svg></button></span><button id="hbtn">History</button><button id="snd" aria-pressed="true">Sound on</button></header>
 <main>
 <section id="auth">
 <input id="name" placeholder="Display name (for sign up)" maxlength="16">
@@ -63,6 +72,12 @@ i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50
 </section>
 <section id="hist" hidden><b>Last 10 hands</b><div id="log"></div></section>
 <p id="msg" role="status"></p></main>
+<dialog id="wallet" aria-label="Bonuses"><button id="x" aria-label="Close">✕</button>
+<div class="tabs" role="tablist"><button id="t1" role="tab" aria-selected="true">Daily Bonus</button><button id="t2" role="tab" aria-selected="false">Top Up</button></div>
+<div class="pane" id="p1"><svg width="90" height="80" viewBox="0 0 90 80" aria-hidden="true"><rect x="5" y="8" width="80" height="68" rx="12" fill="#a46243" stroke="#eebd6a" stroke-width="5"/><path d="M5 40h80" stroke="#eebd6a" stroke-width="5"/><circle cx="45" cy="45" r="12" fill="#eab54a"/><path d="M45 39v12M39 45h12" stroke="#6b4312" stroke-width="3"/></svg>
+<h2 id="streak"></h2><p>Claim every day to keep your streak and get bigger rewards.</p><div id="days"></div><button id="daily"></button></div>
+<div class="pane" id="p2" hidden><h2>2,500 coins</h2><p>A free top up every 6 hours.</p><button id="bonus"></button></div>
+<p id="werr" role="status"></p></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 // The publishable key is meant to be public. Never put a secret key here.
@@ -177,10 +192,20 @@ function tick(){
 }
 setInterval(tick,100);
 const left=(last,h)=>last?Math.max(0,Date.parse(last)+h*36e5-Date.now()):0;
-function reward(id,last,h,label){
-  const ms=left(last,h),m=Math.ceil(ms/6e4);
-  $(id).disabled=ms>0;$(id).className=ms?'':'g';
-  $(id).textContent=ms?label+' in '+Math.floor(m/60)+'h '+m%60+'m':'Claim '+label;
+const PRIZES=[5000,5000,5000,10000,15000,20000,25000];
+const until=ms=>{const m=Math.ceil(ms/6e4);return Math.floor(m/60)+'h '+m%60+'m'};
+function rewards(){
+  const d=left(prof.last_daily,24),b=left(prof.last_bonus,6);
+  const n=left(prof.last_daily,48)?prof.streak:0;
+  const done=d?(n-1)%7+1:n%7;
+  $('streak').textContent=`You’re on a ${n} day streak!`;
+  $('days').replaceChildren(...PRIZES.map((v,i)=>{
+    const c=el('span',i<done?'done':i===done&&!d?'now':'');
+    c.append(el('b','','Day '+(i+1)),el('em','',i<done?'✓':i===6?'★':''),el('small','',v/1000+'K'));return c}));
+  $('daily').textContent=d?'Next claim in '+until(d):'Claim '+PRIZES[done].toLocaleString()+' coins';
+  $('bonus').textContent=b?'Next top up in '+until(b):'Claim 2,500 coins';
+  $('daily').disabled=d>0;$('bonus').disabled=b>0;
+  $('open').className=d&&b?'':'ready';
 }
 
 async function refresh(){
@@ -190,7 +215,7 @@ async function refresh(){
   if(n!==seq)return;
   if(!session){cur=null;$('rewards').hidden=true;return show('auth')}
   const [p,t]=await Promise.all([
-    db.from('profiles').select('name,chips,last_daily,last_bonus').eq('id',session.user.id).single(),
+    db.from('profiles').select('name,chips,last_daily,last_bonus,streak').eq('id',session.user.id).single(),
     db.rpc('table_state')]);
   if(n!==seq)return;
   const err=p.error||t.error;
@@ -198,7 +223,7 @@ async function refresh(){
   if(lost){lost=false;say('')}
   prof=p.data;
   $('rewards').hidden=false;$('bank').textContent=prof.chips.toLocaleString();
-  reward('daily',prof.last_daily,24,'5,000');reward('bonus',prof.last_bonus,6,'2,500');
+  rewards();
   $('me').textContent='Hi '+prof.name+'.';
   if(t.data){show('room');draw(t.data)}else{cur=null;show('lobby')}
   timer=setTimeout(refresh,t.data?1500:15000);
@@ -227,15 +252,18 @@ const clamp=v=>{const x=Math.max(+$('sl').min,Math.min(Math.floor(v),+$('sl').ma
 $('sl').oninput=()=>$('to').value=$('sl').value;$('to').onchange=()=>clamp(+$('to').value);
 $('half').onclick=()=>clamp(+$('to').value/2);$('dbl').onclick=()=>clamp(+$('to').value*2);
 $('hpot').onclick=()=>clamp(cur.bet+cur.pot/2);$('pot1').onclick=()=>clamp(cur.bet+cur.pot);
-for(const k of ['daily','bonus'])$(k).onclick=e=>run(e.target,()=>db.rpc('claim',{p_kind:k}));
+for(const k of ['daily','bonus'])$(k).onclick=e=>run(e.target,async()=>{const res=await db.rpc('claim',{p_kind:k});$('werr').textContent=res.error?res.error.message:'';return res}).then(rewards);
 $('back').onclick=e=>run(e.target,()=>db.rpc('sit_in'));
 $('hbtn').onclick=()=>$('hist').hidden=!$('hist').hidden;
 $('snd').onclick=()=>{sound=sound?0:1;$('snd').textContent='Sound '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',!!sound)};
 onkeydown=e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT'||$('room').hidden)return;
+  if($('wallet').open||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT'||$('room').hidden)return;
   const id={f:'fold',c:'call',r:'raise',a:'allin',d:'deal'}[e.key.toLowerCase()];
   if(id&&!$(id).hidden&&!$(id).disabled)$(id).click()};
 $('leave').onclick=e=>run(e.target,()=>db.rpc('leave_room'));
 $('logout').onclick=e=>run(e.target,()=>db.auth.signOut());
+$('open').onclick=()=>$('wallet').showModal();$('x').onclick=()=>$('wallet').close();
+const tab=n=>[1,2].forEach(i=>{$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n)});
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
 drawLog();refresh();
 </script></body></html>
