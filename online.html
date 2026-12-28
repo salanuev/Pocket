@@ -235,5 +235,7 @@ onkeydown=e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT'||$('room').hidden)return;
   const id={f:'fold',c:'call',r:'raise',a:'allin',d:'deal'}[e.key.toLowerCase()];
   if(id&&!$(id).hidden&&!$(id).disabled)$(id).click()};
+$('leave').onclick=e=>run(e.target,()=>db.rpc('leave_room'));
+$('logout').onclick=e=>run(e.target,()=>db.auth.signOut());
 drawLog();refresh();
 </script></body></html>
