@@ -36,7 +36,7 @@ main.solo{display:block;max-width:760px}
 .ico.off{color:#b1bad3}.ico.off:after{content:"";position:absolute;width:24px;height:2px;background:#ed4163;transform:rotate(-45deg)}#spd.lit{color:#00e701;border-color:#00e701}
 #vol{width:90px;padding:0;accent-color:#00e701}
 .c svg{width:20px;height:20px;fill:currentColor}.c.red{color:#d92d50}.c.back{background:#2d3744}
-.c.win{box-shadow:0 0 0 3px #00e701}
+.c.win{box-shadow:0 0 0 3px #facc15,0 0 10px #facc15}
 @keyframes in{from{opacity:0;transform:translateY(-6px)}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .tiles>div{background:#232b35;border-radius:8px;padding:10px}.tiles b{display:block;font-size:18px}
@@ -176,11 +176,16 @@ for(let k=0;k<2;k++)for(let n=0,i=next(btn);n<P.filter(p=>!p.out).length;n++,i=n
 if(blinds){put(P[sb],BB/2);put(P[bb],BB);P[sb].last='SB';P[bb].last='BB';cur=BB;await round(next(bb))}
 while(street<3&&live().length>1){street++;P.forEach(p=>{p.bet=0;p.last=p.folded?p.last:''});cur=0;minR=BB;await wait(500);for(let k=street==1?3:1;k--;){board.push(d.pop());street==3?riverSound():swish();render();await wait(280)}await wait(500);await round(next(btn))}
 finish();running=0;render()}
+// The cards that make the hand, kickers left out
+function made(h){const r=h.map(c=>c>>2),n={};for(const x of r)n[x]=(n[x]||0)+1;
+const u=Object.keys(n).map(Number).sort((a,b)=>a-b),straight=u.length==5&&(u[4]-u[0]==4||u.join()=='0,1,2,3,12');
+if(straight||h.every(c=>c%4==h[0]%4))return h;
+const g=h.filter(c=>n[c>>2]>1);return g.length?g:[h.find(c=>c>>2==u[u.length-1])]}
 function finish(){const L=live(),win=Array(6).fill(0),show=L.length>1,val=p=>show?ev([...p.cards,...board]):0;let prev=0;
 const levels=[...new Set(L.map(p=>p.total))].sort((a,b)=>a-b);
 levels.forEach((lv,k)=>{const top=k==levels.length-1?Infinity:lv,amt=P.reduce((a,p)=>a+Math.min(p.total,top)-Math.min(p.total,prev),0),el=L.filter(p=>p.total>=lv),m=Math.max(...el.map(val));
 const w=el.filter(p=>val(p)==m).map(p=>P.indexOf(p)).sort((a,b)=>(a-btn+5)%6-(b-btn+5)%6);
-w.forEach(i=>P[i].best=1);w.forEach((i,j)=>win[i]+=Math.floor(amt/w.length)+(j<amt%w.length?1:0));if(!k&&show)w.forEach(i=>winSet.push(...best5([...P[i].cards,...board])));prev=lv});
+w.forEach(i=>P[i].best=1);w.forEach((i,j)=>win[i]+=Math.floor(amt/w.length)+(j<amt%w.length?1:0));if(!k&&show)w.forEach(i=>winSet.push(...made(best5([...P[i].cards,...board]))));prev=lv});
 P.forEach((p,i)=>{p.stack+=win[i];p.won=win[i]});
 reveal=show;const me=P[0],net=me.won-me.total,champ=pot()?P[win.indexOf(Math.max(...win))]:P.find(p=>p.best);
 const hand=show?' · '+name(val(champ)):'';
