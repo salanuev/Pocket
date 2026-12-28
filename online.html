@@ -25,7 +25,7 @@ i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50
 #acts button{display:flex;justify-content:space-between;align-items:center;background:#1d2030;border-color:#2b3045;padding:10px 12px}
 #acts svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#acts *{pointer-events:none}#acts button{pointer-events:auto}
 .ring{padding:3px;border-radius:11px}.turn .ring{background:conic-gradient(var(--t,#00e701) var(--p,100%),#2d3744 0)}.won .box{border-color:#eab54a;box-shadow:0 0 0 2px #eab54a,0 0 14px #eab54a80}
-.c.new{animation:in .15s backwards}@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.c.hit{box-shadow:0 0 0 3px #facc15,0 0 10px #facc15}.c.new{animation:in .15s backwards}@keyframes in{from{opacity:0;transform:translateY(-6px)}}
 @media(max-width:760px){#room{grid-template-columns:minmax(0,1fr)}#room>#table{grid-column:1}#rail{grid-row:3}}
 #log p{padding:6px 0;border-top:1px solid #2d3744}
 #code{letter-spacing:3px;color:#00e701}#msg{color:#f59e0b;margin:8px 0;min-height:18px;text-align:center}
@@ -113,13 +113,32 @@ function history(t){
 }
 const drawLog=()=>$('log').replaceChildren(...hist.map(h=>el('p','',h.line)));
 
+// The cards that make a 5-7 card hand (kickers left out)
+function made(cs){
+  let top='',hit=[];
+  for(let i=0;i<7;i++)for(let j=i+1;j<7;j++){
+    const five=cs.filter((c,x)=>x!==i&&x!==j),n={};
+    const v=five.map(c=>'23456789TJQKA'.indexOf(c[0])+2);
+    for(const r of v)n[r]=(n[r]||0)+1;
+    const k=Object.keys(n).map(Number).sort((a,b)=>n[b]-n[a]||b-a),q=k.map(r=>n[r]);
+    const flush=five.every(c=>c[1]===five[0][1]);
+    const high=k.length<5?0:k[0]-k[4]===4?k[0]:k.join()==='14,5,4,3,2'?5:0;
+    const cat=flush&&high?8:q[0]===4?7:q[0]===3&&q[1]===2?6:flush?5:high?4:q[0]===3?3:q[1]===2?2:q[0]===2?1:0;
+    const score=[cat,...(high?[high]:k)].map(x=>String(x).padStart(2,'0')).join();
+    if(score>top){top=score;hit=[4,5,6,8].includes(cat)?five:five.filter((c,x)=>cat?n[v[x]]>1:v[x]===k[0])}
+  }
+  return hit;
+}
 function draw(t){
   sounds(cur,t);cur=t;history(t);
   const me=t.players.find(p=>p.me),live=t.turn!=null;
   $('code').textContent=t.code;
+  const gold=new Set();
+  if(!live&&t.shown&&t.board.length===5)for(const h of Object.values(t.shown))if(h.won)made([...h.cards,...t.board]).forEach(c=>gold.add(c));
+  const mark=(e,c)=>(gold.has(c)&&e.classList.add('hit'),e);
   $('pot').textContent=t.pot!=null?'Pot '+t.pot.toLocaleString():'';
   $('board').replaceChildren(...[0,1,2,3,4].map(i=>{
-    const c=t.board&&t.board[i],e=card(c);
+    const c=t.board&&t.board[i],e=mark(card(c),c);
     return c?fly(e,t.code+t.no+'b'+i,500+(i<3?i:0)*280,i===4?riverSound:()=>swish()):e}));
   $('info').textContent=live?(me.turn?'Your turn, ':'Waiting, ')+Math.max(0,t.secs)+'s':
     t.msg?t.msg+'. '+(t.next?'Next hand in '+t.next+'s':'Waiting for players'):'Press Deal to start.';
@@ -130,7 +149,7 @@ function draw(t){
     const row=el('div','cards'),box=el('div','box');
     const dealt=t.players.filter(x=>x.in),k=dealt.findIndex(x=>x.seat===p.seat);
     if(p.in)row.append(...(p.me?t.cards||[]:sd?sd.cards:['back','back']).map((c,j)=>
-      fly(card(c),t.code+t.no+'s'+p.seat+j,(j*dealt.length+k)*170,()=>swish())));
+      fly(mark(card(c),c),t.code+t.no+'s'+p.seat+j,(j*dealt.length+k)*170,()=>swish())));
     box.append(el('b','',p.name+(p.me?' (you)':'')),el('div','','G '+p.chips.toLocaleString()+(p.away?', away':p.folded?', folded':p.bet?', bet '+p.bet:'')));
     const ring=el('div','ring');ring.append(box);d.append(row,ring);return d}));
   // The clock starts when a new turn is first seen
