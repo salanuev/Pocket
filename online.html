@@ -3,30 +3,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box;margin:0}
-body{background:#0f1216;color:#b1bad3;font:14px Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
-main{width:min(360px,100%);background:#1a2027;border:1px solid #2d3744;border-radius:14px;padding:20px}
-section{display:grid;gap:10px}[hidden]{display:none}
-h1,h2,b{color:#fff}h1{font-size:20px;margin-bottom:14px}
-input,button{font:600 14px system-ui;padding:11px 12px;border-radius:8px;border:1px solid #2d3744;background:#232b35;color:#fff;width:100%}
-button{cursor:pointer}button.g{background:#00e701;color:#07140a;border-color:#00e701}button:disabled{opacity:.4}
-li{list-style:none;display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #2d3744}
-#code{font-size:32px;letter-spacing:6px;color:#00e701;text-align:center}
-.wide{width:min(720px,100%)}
-#table{position:relative;height:440px;border:1px solid #2d3744;border-radius:14px;font-variant-numeric:tabular-nums}
-#table:before{content:"";position:absolute;inset:14% 11%;border:1px solid #2d3744;border-radius:999px}
-.seat{position:absolute;transform:translate(-50%,-50%);width:104px;text-align:center;font-size:12px}
-.seat>div:last-child{background:#232b35;border:1px solid #2d3744;border-radius:8px;padding:4px}
-.seat.turn>div:last-child{border-color:#00e701}.dim{opacity:.35}
-#mid{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);text-align:center;width:250px}
-.row{display:flex;justify-content:center;gap:4px;margin:6px 0;min-height:56px}
-.card{width:40px;height:56px;border-radius:6px;background:#fff;color:#0f1216;display:grid;place-content:center;font-size:17px;font-weight:700;line-height:1.1}
-.card.red{color:#d6213c}.card.slot{background:none;border:1px dashed #2d3744}.card.back{background:#2d3744}
-#acts:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
-#msg{color:#f59e0b;margin-top:10px;min-height:18px}
+body{background:#0f1216;color:#b1bad3;font:14px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}b,h1{color:#fff}h1{font-size:16px;margin-right:auto}a{color:#00e701;text-decoration:none}
+header,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:10px 16px;border-bottom:1px solid #2d3744}
+main{max-width:760px;margin:auto;padding:12px}section{display:grid;gap:10px}#auth,#lobby{max-width:360px;margin:24px auto}
+input,button{font:600 13px Inter,system-ui;background:#232b35;color:#fff;border:1px solid #2d3744;border-radius:6px;padding:9px 12px}
+button{cursor:pointer}button:disabled{opacity:.35}.g{background:#00e701;color:#07140a;border-color:#00e701}
+i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#eab54a;color:#3b2a05;font:800 11px system-ui;margin-right:4px}
+#table{position:relative;height:540px;background:#1a2027;border:1px solid #2d3744;border-radius:14px}
+#table:before{content:"";position:absolute;inset:13% 11%;border:1px solid #2d3744;border-radius:999px}
+.seat{position:absolute;transform:translate(-50%,-50%);width:108px;text-align:center;font-size:12px}
+.box{background:#232b35;border:1px solid #2d3744;border-radius:8px;padding:4px}.turn .box{border-color:#00e701}.dim{opacity:.35}
+#mid{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);text-align:center;width:270px}
+.cards{display:flex;justify-content:center;min-height:70px;margin:4px 0}
+.c{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:68px;margin:1px;background:#fff;color:#111;border-radius:7px;font-size:23px;font-weight:800}
+.c svg{width:20px;height:20px;fill:currentColor}.c.red{color:#d92d50}.c.back{background:#2d3744}.c.slot{background:none;border:1px dashed #2d3744}
+#acts input{width:90px}#acts button{flex:1}#log p{padding:6px 0;border-top:1px solid #2d3744}
+#code{letter-spacing:3px;color:#00e701}#msg{color:#f59e0b;margin:8px 0;min-height:18px;text-align:center}
+@media(max-width:600px){.seat{width:88px}.c{width:34px;height:50px;font-size:17px}.c svg{width:14px;height:14px}.cards{min-height:52px}#mid{width:200px}}
 </style></head><body>
+<header><a href="index.html">← Solo</a><h1>Hold’em Lab</h1>
+<span class="bar" id="rewards" hidden><button id="daily"></button><button id="bonus"></button><b><i>G</i><span id="bank"></span></b></span>
+<button id="hbtn">History</button><button id="snd" aria-pressed="true">Sound on</button></header>
 <main>
-<p><a href="index.html" style="color:#00e701">← Back to solo play</a></p>
-<h1>Hold’em Lab Online</h1>
 <section id="auth">
 <input id="name" placeholder="Display name (for sign up)" maxlength="16">
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -34,59 +33,92 @@ li{list-style:none;display:flex;justify-content:space-between;padding:10px 0;bor
 <button class="g" id="login">Log in</button><button id="signup">Create account</button>
 </section>
 <section id="lobby" hidden>
-<p id="me"></p>
-<button class="g" id="create">Create room</button>
+<p id="me"></p><button class="g" id="create">Create room</button>
 <input id="join" placeholder="Room code" maxlength="6" autocapitalize="characters">
-<button id="joinbtn">Join room</button>
-<button id="logout">Log out</button>
+<button id="joinbtn">Join room</button><button id="logout">Log out</button>
 </section>
 <section id="room" hidden>
-<p>Room code <b id="code"></b></p>
-<div id="table"><div id="mid"><b id="pot"></b><div class="row" id="board"></div><div id="info" aria-live="polite"></div></div><div id="seats"></div></div>
-<div id="acts">
-<button id="fold">Fold</button><button id="call">Check</button>
-<input id="to" type="number" aria-label="Raise to"><button id="raise">Raise to</button>
-<button id="allin">All-in</button>
-</div>
-<button class="g" id="deal">Deal</button>
-<button id="leave">Leave room</button>
+<div class="bar"><p style="margin-right:auto">Room <b id="code"></b></p><button class="g" id="back">I’m back</button><button id="leave">Leave room</button></div>
+<div id="table"><div id="mid"><b id="pot"></b><div class="cards" id="board"></div><div id="info" aria-live="polite"></div></div><div id="seats"></div></div>
+<div class="bar" id="acts"><button id="fold">Fold (F)</button><button id="call"></button>
+<input id="to" type="number" aria-label="Raise to"><button id="half">½</button><button id="dbl">2×</button>
+<button class="g" id="raise">Raise (R)</button><button id="allin">All-in (A)</button></div>
+<button class="g" id="deal">Deal (D)</button>
 </section>
-<p id="msg" role="status"></p>
-</main>
+<section id="hist" hidden><b>Last 10 hands</b><div id="log"></div></section>
+<p id="msg" role="status"></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 // The publishable key is meant to be public. Never put a secret key here.
 const db=supabase.createClient('https://rryiqibvebtendeibmka.supabase.co','sb_publishable_X7J6VQeWlW_CN7Dg976qZw_ulVFoDp8');
 const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t||'';
 const show=id=>['auth','lobby','room'].forEach(s=>$(s).hidden=s!==id);
-let timer,seq=0,lost=false,cur={},turnKey='';
-const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'};
+let timer,seq=0,lost=false,cur=null,prof=null,turnKey='',ac,sound=1,hist=[];
+try{hist=JSON.parse(localStorage.getItem('hl-online-hist'))||[]}catch(e){}
+const ctx=()=>{ac=ac||new AudioContext();if(ac.state=='suspended')ac.resume();return ac};
+function swish(f=2500,len=.13,vol=.22){if(!sound)return;try{ctx();const b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;g.gain.value=vol;s.connect(q).connect(g).connect(ac.destination);s.start()}catch(e){}}
+function tone(f,at=0,len=.12,vol=.05){if(!sound)return;try{ctx();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}}
+const knock=()=>swish(220,.07,1),chips=n=>{for(let i=0;i<n;i++){const at=i*.075;tone(1870+i*40,at,.09,.045);tone(2790+i*60,at+.004,.06,.02)}};
+const SUIT=['M12 2C9 7 3 9 3 14a5 5 0 008 4l-2 4h6l-2-4a5 5 0 008-4c0-5-6-7-9-12z','M12 21C5 15 2 12 2 8a5 5 0 0110-2 5 5 0 0110 2c0 4-3 7-10 13z','M12 2l8 10-8 10-8-10z','M12 2a4.5 4.5 0 00-3 8 4.5 4.5 0 102 8l-2 4h6l-2-4a4.5 4.5 0 102-8 4.5 4.5 0 00-3-8z'],SI={s:0,h:1,d:2,c:3};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text||'';return e};
-const card=c=>c==='back'?el('div','card back'):!c?el('div','card slot'):
-  el('div','card'+('hd'.includes(c[1])?' red':''),(c[0]==='T'?'10':c[0])+SUIT[c[1]]);
+const rank=c=>c[0]==='T'?'10':c[0];
+function card(c){
+  if(c==='back'||!c)return el('span','c '+(c?'back':'slot'));
+  const e=el('span','c'+('hd'.includes(c[1])?' red':''),rank(c));
+  e.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 24 24"><path d="${SUIT[SI[c[1]]]}"/></svg>`);return e}
+const text=cs=>(cs||[]).map(c=>rank(c)+'♠♥♦♣'[SI[c[1]]]).join(' ');
+
+function sounds(a,t){
+  if(!a||a.no==null&&t.no==null)return;
+  if(a.no!==t.no){swish();setTimeout(swish,140);return}
+  if(t.board&&a.board&&t.board.length>a.board.length)swish(1200,.3,.35);
+  else if(t.pot>a.pot)chips(2);
+  else if(t.players.filter(p=>p.folded).length>a.players.filter(p=>p.folded).length)swish(600,.28,.45);
+  else if(a.turn!=null&&t.turn!==a.turn)knock();
+  const me=t.players.find(p=>p.me);
+  if(me.turn&&a.turn!==t.turn)tone(660);
+}
+function history(t){
+  if(t.turn!=null||!t.msg)return;
+  const id=t.code+t.no;
+  if(hist.some(h=>h.id===id))return;
+  hist=[{id,line:'#'+t.no+' '+t.msg+'. Board: '+(text(t.board)||'none')+'. You: '+(text(t.cards)||'sat out')},...hist].slice(0,10);
+  try{localStorage.setItem('hl-online-hist',JSON.stringify(hist))}catch(e){}
+  drawLog();
+}
+const drawLog=()=>$('log').replaceChildren(...hist.map(h=>el('p','',h.line)));
 
 function draw(t){
-  cur=t;
+  sounds(cur,t);cur=t;history(t);
   const me=t.players.find(p=>p.me),live=t.turn!=null;
   $('code').textContent=t.code;
-  $('pot').textContent=t.pot!=null?'Pot '+t.pot:'';
+  $('pot').textContent=t.pot!=null?'Pot '+t.pot.toLocaleString():'';
   $('board').replaceChildren(...[0,1,2,3,4].map(i=>card(t.board&&t.board[i])));
-  $('info').textContent=live?(me.turn?'Your turn, ':'Waiting, ')+Math.max(0,t.secs)+'s':t.msg||'Press Deal to start.';
+  $('info').textContent=live?(me.turn?'Your turn, ':'Waiting, ')+Math.max(0,t.secs)+'s':
+    t.msg?t.msg+'. '+(t.next?'Next hand in '+t.next+'s':'Waiting for players'):'Press Deal to start.';
   $('seats').replaceChildren(...t.players.map(p=>{
-    const a=(p.seat-me.seat)*Math.PI/3,sd=p.in&&!live&&t.shown?t.shown[p.seat]:null,d=el('div','seat'+(p.turn||sd&&sd.won?' turn':'')+(p.folded?' dim':''));
+    const sd=p.in&&!live&&t.shown?t.shown[p.seat]:null,a=(p.seat-me.seat)*Math.PI/3;
+    const d=el('div','seat'+(p.turn||sd&&sd.won?' turn':'')+(p.folded||p.away?' dim':''));
     d.style.left=50-37*Math.sin(a)+'%';d.style.top=50+37*Math.cos(a)+'%';
-    const row=el('div','row');
+    const row=el('div','cards'),box=el('div','box');
     if(p.in)row.append(...(p.me?t.cards||[]:sd?sd.cards:['back','back']).map(card));
-    const box=el('div','');
-    box.append(el('b','',p.name+(p.me?' (you)':'')),el('div','','G '+p.chips+(p.bet?', bet '+p.bet:'')+(p.folded?', folded':'')));
+    box.append(el('b','',p.name+(p.me?' (you)':'')),el('div','','G '+p.chips.toLocaleString()+(p.away?', away':p.folded?', folded':p.bet?', bet '+p.bet:'')));
     d.append(row,box);return d}));
   const owe=me.turn?Math.min(t.bet-me.bet,me.chips):0;
   $('acts').hidden=!me.turn;
-  $('call').textContent=owe?'Call '+owe:'Check';
-  $('raise').disabled=$('to').disabled=!!t.acted||me.chips<=owe;
-  const key=me.turn?[t.bet,t.board.length,t.pot].join():'';
+  $('call').textContent=(owe?'Call '+owe:'Check')+' (C)';
+  for(const id of ['raise','to','half','dbl'])$(id).disabled=!!t.acted||me.chips<=owe;
+  const key=me.turn?[t.no,t.bet,t.board.length,t.pot].join():'';
   if(key!==turnKey){turnKey=key;$('to').value=Math.min(t.bet+t.min,(me.bet||0)+me.chips)}
-  $('deal').hidden=live;$('deal').disabled=t.players.length<2;
+  $('deal').hidden=live||!!t.msg;
+  $('back').hidden=!me.away;
+}
+
+const left=(last,h)=>last?Math.max(0,Date.parse(last)+h*36e5-Date.now()):0;
+function reward(id,last,h,label){
+  const ms=left(last,h),m=Math.ceil(ms/6e4);
+  $(id).disabled=ms>0;$(id).className=ms?'':'g';
+  $(id).textContent=ms?label+' in '+Math.floor(m/60)+'h '+m%60+'m':'Claim '+label;
 }
 
 async function refresh(){
@@ -94,23 +126,20 @@ async function refresh(){
   const n=++seq;
   const {data:{session}}=await db.auth.getSession();
   if(n!==seq)return;
-  if(!session){document.querySelector('main').classList.remove('wide');return show('auth')}
+  if(!session){cur=null;$('rewards').hidden=true;return show('auth')}
   const [p,t]=await Promise.all([
-    db.from('profiles').select('name,chips').eq('id',session.user.id).single(),
+    db.from('profiles').select('name,chips,last_daily,last_bonus').eq('id',session.user.id).single(),
     db.rpc('table_state')]);
   if(n!==seq)return;
   const err=p.error||t.error;
-  if(err){
-    lost=true;say(err.message+' Retrying…');
-    if(!$('auth').hidden)show('lobby');
-    timer=setTimeout(refresh,3000);return;
-  }
+  if(err){lost=true;say(err.message+' Retrying…');if(!$('auth').hidden)show('lobby');timer=setTimeout(refresh,3000);return}
   if(lost){lost=false;say('')}
-  $('me').textContent=`Hi ${p.data.name}. You have ${p.data.chips.toLocaleString()} chips.`;
-  document.querySelector('main').classList.toggle('wide',!!t.data);
-  if(!t.data)return show('lobby');
-  show('room');draw(t.data);
-  timer=setTimeout(refresh,1500);
+  prof=p.data;
+  $('rewards').hidden=false;$('bank').textContent=prof.chips.toLocaleString();
+  reward('daily',prof.last_daily,24,'5,000');reward('bonus',prof.last_bonus,6,'2,500');
+  $('me').textContent='Hi '+prof.name+'.';
+  if(t.data){show('room');draw(t.data)}else{cur=null;show('lobby')}
+  timer=setTimeout(refresh,t.data?1500:15000);
 }
 
 async function run(btn,fn){
@@ -129,10 +158,18 @@ $('joinbtn').onclick=e=>run(e.target,()=>db.rpc('join_room',{p_code:$('join').va
 $('deal').onclick=e=>run(e.target,()=>db.rpc('deal'));
 const act=(e,m,to)=>run(e.target,()=>db.rpc('act',{p_move:m,p_to:to||0}));
 $('fold').onclick=e=>act(e,'fold');
-$('call').onclick=e=>act(e,$('call').textContent==='Check'?'check':'call');
+$('call').onclick=e=>act(e,$('call').textContent.startsWith('Check')?'check':'call');
 $('raise').onclick=e=>act(e,'raise',Math.floor(+$('to').value));
 $('allin').onclick=e=>act(e,'allin');
-$('leave').onclick=e=>run(e.target,()=>db.rpc('leave_room'));
-$('logout').onclick=e=>run(e.target,()=>db.auth.signOut());
-refresh();
+const clamp=v=>{const me=cur.players.find(p=>p.me);$('to').value=Math.max(cur.bet+cur.min,Math.min(Math.floor(v),me.bet+me.chips))};
+$('half').onclick=()=>clamp(cur.bet+cur.pot/2);$('dbl').onclick=()=>clamp(+$('to').value*2);
+for(const k of ['daily','bonus'])$(k).onclick=e=>run(e.target,()=>db.rpc('claim',{p_kind:k}));
+$('back').onclick=e=>run(e.target,()=>db.rpc('sit_in'));
+$('hbtn').onclick=()=>$('hist').hidden=!$('hist').hidden;
+$('snd').onclick=()=>{sound=sound?0:1;$('snd').textContent='Sound '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',!!sound)};
+onkeydown=e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT'||$('room').hidden)return;
+  const id={f:'fold',c:'call',r:'raise',a:'allin',d:'deal'}[e.key.toLowerCase()];
+  if(id&&!$(id).hidden&&!(id!=='deal'&&$('acts').hidden))$(id).click()};
+drawLog();refresh();
 </script></body></html>
