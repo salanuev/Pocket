@@ -73,10 +73,10 @@ function draw(t){
   $('board').replaceChildren(...[0,1,2,3,4].map(i=>card(t.board&&t.board[i])));
   $('info').textContent=live?(me.turn?'Your turn, ':'Waiting, ')+Math.max(0,t.secs)+'s':t.msg||'Press Deal to start.';
   $('seats').replaceChildren(...t.players.map(p=>{
-    const a=(p.seat-me.seat)*Math.PI/3,d=el('div','seat'+(p.turn?' turn':'')+(p.folded?' dim':''));
+    const a=(p.seat-me.seat)*Math.PI/3,sd=p.in&&!live&&t.shown?t.shown[p.seat]:null,d=el('div','seat'+(p.turn||sd&&sd.won?' turn':'')+(p.folded?' dim':''));
     d.style.left=50-37*Math.sin(a)+'%';d.style.top=50+37*Math.cos(a)+'%';
     const row=el('div','row');
-    if(p.in)row.append(...(p.me?t.cards||[]:['back','back']).map(card));
+    if(p.in)row.append(...(p.me?t.cards||[]:sd?sd.cards:['back','back']).map(card));
     const box=el('div','');
     box.append(el('b','',p.name+(p.me?' (you)':'')),el('div','','G '+p.chips+(p.bet?', bet '+p.bet:'')+(p.folded?', folded':'')));
     d.append(row,box);return d}));
