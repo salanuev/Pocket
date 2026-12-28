@@ -331,4 +331,27 @@ setup();render();newQ();
   document.getElementById('kbtn').addEventListener('click',()=>set(false));
 })();
 </script>
+<style>
+@media(max-width:760px){
+header{flex-wrap:nowrap;gap:8px}header>b:not(#bank){display:none}header>span[style]{display:none}
+header #tbtn{order:0;flex:1;min-width:0;white-space:nowrap}
+#table{height:calc(100dvh - 290px)}
+#drawer #tabs{flex-basis:100%;display:flex;gap:6px}#drawer #tabs button{flex:1}
+#drawer .item:has(#kbtn){display:none}
+}
+</style>
+<script>
+// Phones: the header keeps only the logo, table, balance and menu
+(()=>{
+  const phone=matchMedia('(max-width:760px)'),drawer=document.getElementById('drawer'),grip=document.getElementById('grip');
+  const moved=[['tabs'],['onl','Online'],['vbtn','Vault'],['snd','Sound']].map(([id,label])=>{
+    const el=document.getElementById(id),home=document.createComment(id),item=label?Object.assign(document.createElement('span'),{className:'item'}):null;
+    el.before(home);el.addEventListener('click',()=>{if(phone.matches){drawer.hidden=true;document.getElementById('more').setAttribute('aria-expanded',false)}});
+    return {el,home,item,label}});
+  const arrange=()=>{for(const m of moved){
+    if(!phone.matches){m.home.after(m.el);m.item&&m.item.remove();continue}
+    if(m.item){m.item.replaceChildren(m.el,m.label);drawer.insertBefore(m.item,grip)}else drawer.prepend(m.el)}};
+  phone.addEventListener('change',arrange);arrange();
+})();
+</script>
 </body></html>
