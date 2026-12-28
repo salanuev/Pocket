@@ -85,8 +85,8 @@ select{font:600 13px system-ui;background:#232b35;color:#fff;border:1px solid #2
 <p id="msg" role="status"></p></main>
 <dialog id="mk" aria-label="Create room"><div class="pane"><h2>Create room</h2>
 <label>Who can join <select id="vis"><option value="">Private (code only)</option><option value="1">Public</option></select></label>
-<label>Stakes <select id="stake"><option value="1,2">Bronze: ante 1, min 2</option><option value="5,10">Silver: ante 5, min 10</option><option value="25,50">Gold: ante 25, min 50</option><option value="">Custom</option></select></label>
-<div id="custom" hidden><label>Ante <input id="ante" type="number" min="1" max="10000" value="10"></label><label>Min bet <input id="minbet" type="number" min="1" max="20000" value="20"></label></div>
+<label>Stakes <select id="stake"><option value="100,200">Bronze: ante 100, min 200</option><option value="500,1000">Silver: ante 500, min 1000</option><option value="1000,2000">Gold: ante 1000, min 2000</option><option value="">Custom</option></select></label>
+<div id="custom" hidden><label>Ante <input id="ante" type="number" min="1" max="10000" value="250"></label><label>Min bet <input id="minbet" type="number" min="1" max="20000" value="500"></label></div>
 <label>Turn timer <select id="secs"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option></select></label>
 <label>Seats <select id="seatsel"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option></select></label>
 <p id="mkerr" role="alert"></p>
@@ -266,7 +266,7 @@ $('create').onclick=e=>{
   run(e.target,async()=>{const res=await db.rpc('create_room',{p_public:!!$('vis').value,p_ante:ante,p_min:min,p_secs:+$('secs').value,p_seats:+$('seatsel').value});
     if(res.error)$('mkerr').textContent=res.error.message;else $('mk').close();return res})};
 $('stake').onchange=()=>$('custom').hidden=!!$('stake').value;
-const TIERS={All:null,Bronze:'1,2',Silver:'5,10',Gold:'25,50',Custom:'x'};
+const TIERS={All:null,Bronze:'100,200',Silver:'500,1000',Gold:'1000,2000',Custom:'x'};
 let tier='All',rooms=[];
 const tierOf=r=>Object.keys(TIERS).find(k=>TIERS[k]===r.ante+','+r.min_bet)||'Custom';
 function drawRooms(){
