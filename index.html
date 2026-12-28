@@ -279,4 +279,35 @@ $('blinds').onclick=e=>{blinds^=1;e.target.textContent='Pre-flop betting: '+(bli
 $('spd').onclick=e=>{fast^=1;e.currentTarget.classList.toggle('lit',!!fast);e.currentTarget.setAttribute('aria-pressed',!!fast)};
 $('hint').onclick=e=>{hints^=1;e.target.textContent='Coach hints: '+(hints?'on':'off');render()};
 setup();render();newQ();
-</script></body></html>
+</script><style>
+#more{touch-action:none;font-size:18px}
+#drawer{position:absolute;right:10px;top:calc(100% + 4px);z-index:30;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:calc(100% - 20px);background:#1a2027;border:1px solid #2d3744;border-radius:12px;padding:12px 16px 6px}
+#drawer[hidden],.item:has([hidden]){display:none}
+.item{display:grid;justify-items:center;gap:4px;font-size:11px}
+#grip{flex-basis:100%;height:18px;cursor:grab;touch-action:none}
+#grip:before{content:"";display:block;width:40px;height:4px;margin:8px auto;border-radius:2px;background:#4a5668}
+</style>
+<script>
+// Vault, sound and online stay on top; the rest live in a pull-down drawer
+(()=>{
+  const head=document.querySelector('header'),make=(tag,props)=>Object.assign(document.createElement(tag),props);
+  const more=make('button',{id:'more',className:'ico',textContent:'⋯',title:'More (tap or drag down)'});
+  more.setAttribute('aria-label','More controls');
+  const drawer=make('div',{id:'drawer',hidden:true}),grip=make('div',{id:'grip',title:'Drag up to close'});
+  for(const [id,label] of [['kbtn','Keys'],['mus','Music'],['vol','Volume'],['spd','Speed']]){
+    const item=make('span',{className:'item'});item.append(document.getElementById(id),label);drawer.append(item)}
+  drawer.append(grip);head.append(more,drawer);
+  const set=open=>{drawer.hidden=!open;more.setAttribute('aria-expanded',open)};
+  set(false);
+  let dragged=false;
+  const drag=el=>el.addEventListener('pointerdown',e=>{
+    const y=e.clientY;dragged=false;el.setPointerCapture(e.pointerId);
+    el.onpointerup=u=>{const d=u.clientY-y;el.onpointerup=null;if(Math.abs(d)>20){dragged=true;set(d>0)}}});
+  drag(more);drag(grip);
+  more.addEventListener('click',()=>{if(!dragged)set(drawer.hidden);dragged=false});
+  grip.addEventListener('click',()=>{if(!dragged)set(false);dragged=false});
+  document.addEventListener('pointerdown',e=>{if(!drawer.contains(e.target)&&e.target!==more)set(false)});
+  document.getElementById('kbtn').addEventListener('click',()=>set(false));
+})();
+</script>
+</body></html>
