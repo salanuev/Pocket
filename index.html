@@ -107,7 +107,7 @@ input,select{font-size:16px!important}
 <button class="g" id="deal">Play</button>
 <button id="blinds">Table setup</button>
 <button id="hint">Coach hints: on</button>
-<button id="rebuy" class="g" hidden>Rebuy $1,000</button>
+<button id="rebuy" class="g" hidden>Rebuy <span class="money"><i class="gc">G</i>1,000</span></button>
 </aside>
 <div id="stage">
 <section id="play"><div id="table"></div><div class="box" id="hud"></div><details class="box"><summary>Hand history</summary><div id="log"></div></details></section>
@@ -120,7 +120,7 @@ input,select{font-size:16px!important}
 <dialog id="setupdlg" class="dlg"><form method="dialog"><b>Table setup</b><label>Bots<select id="o-diff"><option value="easy">Easy</option><option value="std">Standard</option><option value="tough">Tough</option></select></label><label>Seats<select id="o-seats"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option></select></label><label>Buy-in<select id="o-buy"><option value="0">Whole balance</option><option value="50">50× min bet</option><option value="100">100× min bet</option><option value="200">200× min bet</option></select></label><label>Forced bets<select id="o-game"><option value="a">Ante only</option><option value="b">Blinds only</option><option value="ab">Blinds + ante</option></select></label><button class="g">Done</button></form></dialog>
 <dialog id="rulesdlg" class="dlg"><form method="dialog"><b tabindex="-1" autofocus>How to play</b><p>Make the best five-card hand from your two cards and the five in the middle, or get everyone else to fold.</p><p>Cards come in four steps: your two, the flop (3), the turn (1) and the river (1). On your turn you can fold, check, call, bet or raise.</p><b>Which hand beats which (best first)</b><div id="ranks"></div><button class="g">Close</button></form></dialog>
 <script>
-const $=id=>document.getElementById(id),R='23456789TJQKA',rnd=n=>Math.random()*n|0,fmt=n=>'$'+Math.round(n).toLocaleString();
+const $=id=>document.getElementById(id),R='23456789TJQKA',rnd=n=>Math.random()*n|0,fmt=n=>coin(n);
 const SUIT=['M12 2C9 7 3 9 3 14a5 5 0 008 4l-2 4h6l-2-4a5 5 0 008-4c0-5-6-7-9-12z','M12 21C5 15 2 12 2 8a5 5 0 0110-2 5 5 0 0110 2c0 4-3 7-10 13z','M12 2l8 10-8 10-8-10z','M12 2a4.5 4.5 0 00-3 8 4.5 4.5 0 102 8l-2 4h6l-2-4a4.5 4.5 0 102-8 4.5 4.5 0 00-3-8z'];
 const shown=new Set(),fresh=id=>id&&!shown.has(id)&&shown.add(id)?' new':'';
 const rk=c=>R[c>>2].replace('T','10');
@@ -164,7 +164,10 @@ const name=v=>{const c=Math.floor(v/759375);return c==8&&Math.floor(v/50625)%15=
 function best5(cs){const v=ev(cs);for(let i=0;i<7;i++)for(let j=i+1;j<7;j++){const h=cs.filter((_,k)=>k!=i&&k!=j);if(ev(h)==v)return h}return cs}
 
 /* Monte Carlo equity */
-function equity(h,b,opp,it){let w=0;for(let t=0;t<it;t++){const d=deck([...h,...b]),bb=[...b];while(bb.length<5)bb.push(d.pop());const me=ev([...h,...bb]);let top=0,tie=1;for(let o=0;o<opp;o++){const v=ev([d.pop(),d.pop(),...bb]);if(v>top){top=v;tie=1}if(v==me)tie++}if(me>top)w++;else if(me==top)w+=1/tie}return w/it}
+// With facing=true, one opponent (the bettor) usually holds a real hand
+const connects=(o,b)=>{if(!b.length)return chen(o)>=8;const cat=Math.floor(ev([...o,...b])/759375);if(cat<=Math.floor(ev(b)/759375))return false;if(cat>1)return true;
+const top=Math.max(...b.map(c=>c>>2)),x=o[0]>>2,y=o[1]>>2;return x==y?x>top:x==top||y==top};
+function equity(h,b,opp,it,facing){let w=0;for(let t=0;t<it;t++){const d=deck([...h,...b]),bb=[...b];while(bb.length<5)bb.push(d.pop());const me=ev([...h,...bb]);let top=0,tie=1;for(let o=0;o<opp;o++){let c=[d.pop(),d.pop()];if(facing&&!o&&Math.random()<.9)for(let z=0;z<60&&!connects(c,b);z++){d.unshift(...c);c=[d.pop(),d.pop()]}const v=ev([...c,...bb]);if(v>top){top=v;tie=1}if(v==me)tie++}if(me>top)w++;else if(me==top)w+=1/tie}return w/it}
 function chen([x,y]){let h=Math.max(x>>2,y>>2),l=Math.min(x>>2,y>>2),v=h==12?10:h==11?8:h==10?7:h==9?6:(h+2)/2;if(h==l)return h==12?20:Math.max(5,v*2);if(x%4==y%4)v+=2;const gap=h-l-1;v-=[0,1,2,4][gap]??5;if(gap<2&&h<10)v++;return v}
 
 /* AI bots: [preflop call, preflop raise, aggression edge, bluff, stickiness] */
@@ -216,36 +219,37 @@ function made(h){const r=h.map(c=>c>>2),n={};for(const x of r)n[x]=(n[x]||0)+1;
 const u=Object.keys(n).map(Number).sort((a,b)=>a-b),straight=u.length==5&&(u[4]-u[0]==4||u.join()=='0,1,2,3,12');
 if(straight||h.every(c=>c%4==h[0]%4))return h;
 const g=h.filter(c=>n[c>>2]>1);return g.length?g:[h.find(c=>c>>2==u[u.length-1])]}
-function finish(){const L=live(),win=Array(P.length).fill(0),show=L.length>1,val=p=>show?ev([...p.cards,...board]):0;let prev=0;
+function finish(){const top2=[...P].sort((a,b)=>b.total-a.total),back=top2[0].total-top2[1].total;
+if(back>0&&!top2[0].folded){top2[0].stack+=back;top2[0].total-=back;acts.push(top2[0].n+(top2[0]===P[0]?' get back ':' gets back ')+coin(back))}
+let main=-1;const L=live(),win=Array(P.length).fill(0),show=L.length>1,val=p=>show?ev([...p.cards,...board]):0;let prev=0;
 const levels=[...new Set(L.map(p=>p.total))].sort((a,b)=>a-b);
 levels.forEach((lv,k)=>{const top=k==levels.length-1?Infinity:lv,amt=P.reduce((a,p)=>a+Math.min(p.total,top)-Math.min(p.total,prev),0),el=L.filter(p=>p.total>=lv),m=Math.max(...el.map(val));
 const w=el.filter(p=>val(p)==m).map(p=>P.indexOf(p)).sort((a,b)=>(a-btn+P.length-1)%P.length-(b-btn+P.length-1)%P.length);
-w.forEach(i=>P[i].best=1);w.forEach((i,j)=>win[i]+=Math.floor(amt/w.length)+(j<amt%w.length?1:0));if(!k&&show)w.forEach(i=>winSet.push(...made(best5([...P[i].cards,...board]))));prev=lv});
+w.forEach(i=>P[i].best=1);if(!k)main=w[0];w.forEach((i,j)=>win[i]+=Math.floor(amt/w.length)+(j<amt%w.length?1:0));if(!k&&show)w.forEach(i=>winSet.push(...made(best5([...P[i].cards,...board]))));prev=lv});
 P.forEach((p,i)=>{p.stack+=win[i];p.won=win[i]});
-reveal=show;const me=P[0],net=me.won-me.total,champ=pot()?P[win.indexOf(Math.max(...win))]:P.find(p=>p.best);
+reveal=show;const me=P[0],net=me.won-me.total,champ=P[main];
 const hand=show?' · '+name(val(champ)):'';
 msg=!pot()?`No bets. ${champ.n} had the best hand${hand}`:net>0?`You win +${coin(net)}${hand}`:`${champ===me?'Pot returned to you':champ.n+' wins'}${hand}${net<0?' (you '+'-'+coin(-net)+')':''}`;
 result={msg,net,hand:show?name(val(champ)):'',title:!pot()?`${champ.n} had the best hand`:net>0?'You win':champ===me?'Pot returned':champ.n+' wins'};
-S.n++;S.ph+=blinds;S.v+=H.v||0;S.p+=H.p||0;if(show&&!me.folded){S.sd++;if(me.best)S.sdw++}
+S.n++;S.ph+=blinds;S.v+=H.v||0;S.p+=H.p||0;if(show&&!me.folded){S.sd++;if(net>0)S.sdw++}
 S.bank+=me.stack-start;S.log.unshift({acts,shows:show?L.filter(p=>p!==me).map(p=>({n:p.n,c:[...p.cards],h:name(val(p))})):[],n:S.n,h:[...me.cards],b:[...board],m:msg});S.log.length=Math.min(S.log.length,30);save();beep(net>0?880:300)}
 
 /* Coach */
-function coachCalc(){const me=P[0],n=live().length-1,need=Math.min(cur-me.bet,me.stack),e=equity(me.cards,board,n,700),odds=need/(pot()+need||1),value=e>1.4/(n+1),c=chen(me.cards);
+function coachCalc(){const me=P[0],n=live().length-1,need=Math.min(cur-me.bet,me.stack),e=equity(me.cards,board,n,700,need>0&&(street>0||cur>BB)),odds=need/(pot()+need||1),value=e>1.4/(n+1),c=chen(me.cards);
 let rec,why;const win=pot()+need;
 if(!street&&c>=9){rec=`Raise to ${fmt(Math.max(BB*3,cur*3))}`;why='Your two cards are very strong. Raise so weaker hands have to pay to stay in.'}
 else if(!street&&c<6&&need){rec='Fold';why='These two cards rarely turn into a strong hand. Save your chips for a better one.'}
 else if(street&&value){rec=need?'Raise':`Bet about ${fmt(Math.max(BB,pot()*.66))}`;why='You are probably ahead. Put more money in so worse hands pay you.'}
 else if(!need){rec='Check';why='It costs nothing to stay in, and your hand is not strong enough to build the pot.'}
-else if(e>odds){rec=`Call ${fmt(need)}`;why=`You pay ${fmt(need)} for a chance at ${fmt(win)}. You win often enough for that to pay off over time.`}
+else if(e>odds+(street?.05:0)){rec=`Call ${fmt(need)}`;why=`You pay ${fmt(need)} for a chance at ${fmt(win)}. You win often enough for that to pay off over time.`}
 else{rec='Fold';why=`Calling costs ${fmt(need)} and you don’t win often enough to make it worth it.`}
 hudData={hs:board.length?name(ev([...me.cards,...board])):me.cards[0]>>2==me.cards[1]>>2?'Pair':'High card',e,odds,x:e*(pot()+need)-need,rec,why}}
 
-let shownBank=null,bankAnim;
-function showBank(v){cancelAnimationFrame(bankAnim);const from=shownBank??v,t0=performance.now(),step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/450));shownBank=Math.round(from+(v-from)*k);$('bank').innerHTML='<i id="gc">G</i>'+shownBank.toLocaleString();if(k<1)bankAnim=requestAnimationFrame(step)};step(t0)}
+function showBank(v){$('bank').innerHTML='<i id="gc">G</i>'+Math.round(v).toLocaleString()}
 const coin=n=>'<span class="money"><i class="gc">G</i>'+Math.round(n).toLocaleString()+'</span>';
 let result=null;
 function histRow(x){if(typeof x=='string'){const m=x.match(/^#(\d+) (\S+) (\S+): (.*)/);if(!m)return'';x={n:m[1],h:[m[2],m[3]].map(c=>R.indexOf(c[0])*4+'♠♥♦♣'.indexOf(c[1])),b:[],m:m[4]}}
-const row=a=>a.map(c=>card(c)).join('');return`<div class="hr"><div><b>Hand ${x.n}</b><small>${x.m}</small></div><div>${row(x.h)}${x.b.length?'<span class="sep"></span>'+row(x.b):''}</div>${(x.shows||[]).map(o=>`<div class="shown"><small>${o.n} · ${o.h}</small><div>${row(o.c)}</div></div>`).join('')}${x.acts?`<details class="acts"><summary>Action by action</summary>${x.acts.map(a=>`<p>${a}</p>`).join('')}</details>`:''}</div>`}
+const row=a=>a.map(c=>card(c)).join('');return`<div class="hr"><div><b>Hand ${x.n}</b><small>${x.m.replace(/\$([\d,]+)/g,(_,v)=>coin(+v.replace(/,/g,'')))}</small></div><div>${row(x.h)}${x.b.length?'<span class="sep"></span>'+row(x.b):''}</div>${(x.shows||[]).map(o=>`<div class="shown"><small>${o.n} · ${o.h}</small><div>${row(o.c)}</div></div>`).join('')}${x.acts?`<details class="acts"><summary>Action by action</summary>${x.acts.map(a=>`<p>${a}</p>`).join('')}</details>`:''}</div>`}
 /* UI */
 function render(){const all=[[50,85],[13,74],[13,26],[50,14],[87,26],[87,74]],pos={2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]}[P.length].map(k=>all[k]);
 $('table').innerHTML=P.map((p,i)=>`<div class="seat ${turn==i?'turn':''} ${p.folded||reveal&&!p.won&&!p.best?'dim':''}" style="left:${pos[i][0]}%;top:${pos[i][1]}%"><div>${p.out?'':p.cards.map((c,k)=>card(!i||reveal&&!p.folded?c:null,winSet.includes(c),'p'+i+k)).join('')}</div><div><b>${p.n}</b> ${i==btn?'<b class="ok">BTN</b>':''} ${p.pos?`<b class="a">${p.pos}</b>`:''}<br>${p.out&&!p.stack?'Busted':coin(p.stack)}<br><span class="a">${p.last||'&nbsp;'}</span></div></div>`).join('')+`<div id="mid"><div>${board.map((c,k)=>card(c,winSet.includes(c),'b'+k)).join('')}</div>${running?`<p><span class="potbox"><small>POT</small><b>${coin(pot())}</b></span></p>`:''}${running&&P[0].cards.length==2&&!P[0].folded?`<p class="have">You have <b>${name(ev([...P[0].cards,...board]))}</b></p>`:''}${result&&result.msg==msg?`<div class="res${result.net>0?' won':''}"><b>${result.title}</b><div>${result.hand?`<span>${result.hand}</span>`:''}${result.net?`<span class="${result.net>0?'up':'down'}">${result.net>0?'+':'−'}${coin(Math.abs(result.net))}</span>`:''}</div></div>`:`<p class="ok">${msg}</p>`}</div>`;
@@ -253,15 +257,15 @@ const my=!!resolve,me=P[0],need=my?cur-me.bet:0,max=my?me.bet+me.stack:0,min=Mat
 for(const id of ['fold','call','amt','sl'])$(id).disabled=!my;
 document.querySelectorAll('#rail [data-q]').forEach(b=>b.disabled=!my);
 $('raise').disabled=!my||me.acted||max<=cur;
-$('call').firstChild.textContent=need?'Call '+fmt(Math.min(need,me.stack)):'Check';$('raise').firstChild.textContent=cur?'Raise':'Bet';
+$('call').firstChild.innerHTML=need?'Call '+fmt(Math.min(need,me.stack)):'Check';$('raise').firstChild.textContent=cur?'Raise':'Bet';
 if(my){$('sl').min=min;$('sl').max=max;$('sl').value=$('amt').value=min}else $('amt').value=running?pot():blinds?BB:BB/2;
 $('alab').textContent=my?(cur?'Raise to':'Bet amount'):running?['Pre-flop','Flop','Turn','River'][street]+' · pot (waiting)':blinds?'Big blind':'Ante per round';
 $('deal').disabled=!!running||S.bank<need2sit(+$('stake').value);$('blinds').disabled=$('dep').disabled=$('wd').disabled=!!running;$('rebuy').hidden=running||S.bank+S.vault>=3;
 $('tbtn').className='t'+$('stake').value;$('tbtn').innerHTML='<span class="chip"></span>'+{2:'Bronze',10:'Silver',50:'Gold'}[$('stake').value]+' table ▾';
-$('vbal').textContent=fmt(S.vault);$('vnote').textContent=running?'Finish this hand first, then you can move money.':'Stored money is safe from betting. Move it between hands.';
+$('vbal').innerHTML=fmt(S.vault);$('vnote').textContent=running?'Finish this hand first, then you can move money.':'Stored money is safe from betting. Move it between hands.';
 $('tables').innerHTML=[['Bronze',2,'#d08a4e'],['Silver',10,'#cbd5e1'],['Gold',50,'#eab54a']].map(([n,b,c])=>`<button data-bb="${b}" class="${+$('stake').value==b?'sel':''}" style="--c:${c}" ${running||S.bank<need2sit(b)?'disabled':''}><span class="chip"></span><span>${n} table<small>Min bet ${fmt(b)}, ante ${fmt(b/2)}</small></span><em>${fmt(b/2)}/${fmt(b)}</em></button>`).join('');
 showBank(running?S.bank-start+me.stack:S.bank);
-const h=hudData;$('hud').hidden=!hints;$('hud').innerHTML=h&&my?`<h3 class="a" style="font-size:20px">Coach says: ${h.rec}</h3><p>${h.why}</p><div class="tiles"><div>Your hand<b>${h.hs}</b></div><div>You win about<b>${Math.round(h.e*100)}%</b></div><div>To call, you need<b>${h.odds?Math.round(h.odds*100)+'%':'Free'}</b></div></div><small>Call when your win chance is higher than what you need. The win chance assumes opponents hold random cards, so be more careful when someone bets big.</small>`:'Your coach gives advice here when it is your turn.';
+const h=hudData;$('hud').hidden=!hints;$('hud').innerHTML=h&&my?`<h3 class="a" style="font-size:20px">Coach says: ${h.rec}</h3><p>${h.why}</p><div class="tiles"><div>Your hand<b>${h.hs}</b></div><div>You win about<b>${Math.round(h.e*100)}%</b></div><div>To call, you need<b>${h.odds?Math.round(h.odds*100)+'%':'Free'}</b></div></div><small>Call when your win chance is higher than what you need. When someone bets or raises, the win chance assumes they usually have something. It is still an estimate.</small>`:'Your coach gives advice here when it is your turn.';
 {const k=S.log.length+':'+(S.log[0]?.n??'');if($('log').dataset.k!==k){$('log').dataset.k=k;$('log').innerHTML=S.log.map(histRow).join('')||'No hands yet.'}}stats()}
 function stats(){const pc=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 $('stats').innerHTML=[['Hands played',S.n,'Total so far'],['Joined pre-flop',pc(S.v,S.ph),'Hands you paid to enter (VPIP). Aim for 20–30%'],['Raised pre-flop',pc(S.p,S.ph),'Hands you raised first cards (PFR). Aim for 15–22%'],['Aggression',S.calls?(S.bets/S.calls).toFixed(1):'–','Bets and raises per call. Aim for 2 or more'],['Gave up to a flop bet',pc(S.cbF,S.cbN),'When the pre-flop raiser bet again (c-bet)'],['Won at the end',pc(S.sdw,S.sd),'Hands you won when cards were shown']].map(([a,b,c])=>`<div>${a}<b>${b}</b><small>${c}</small></div>`).join('');
@@ -277,7 +281,7 @@ else{const k=c=>R.indexOf(c[0])*4+'shdc'.indexOf(c[1]),t=[['Ah 7h','Kh 9h 2c',9,
 function drill(fb=''){$('ps').innerHTML=`<div>Accuracy<b>${S.pn?Math.round(S.ok/S.pn*100):0}%</b></div><div>Streak<b>${S.streak}</b></div><div>Completed<b>${S.pn}</b></div>`;
 const btns=a=>`<div class="row">${a.map(x=>`<button data-a="${x}" ${done?'disabled':''}>${x}</button>`).join('')}</div>`;
 let h;if(mode=='R'){let g='';for(let y=12;y>=0;y--)for(let x=12;x>=0;x--){const hi=Math.max(x,y),lo=Math.min(x,y),s=x<y,c=[hi*4,lo*4+(s?0:1)],k=key(...c),a=right(chen(c),Q.pos);g+=`<i class="${done?a[0]:''} ${k==key(...Q.h)?'me':''}">${k}</i>`}
-h=`<p><b>Before the flop: would you fold, call or raise?</b> The later you act, the more hands you can play.</p><div>${Q.h.map(c=>card(c)).join('')} <b>${{UTG:'You act first (UTG)',HJ:'Middle seat (HJ)',CO:'One before the dealer (CO)',BTN:'You are the dealer (BTN)',SB:'Small blind (SB)',BB:'Big blind (BB)'}[Q.pos]}</b>: ${Q.pos=='BB'?'the dealer has raised':'everyone before you folded'}</div>${btns(['Fold','Call','Raise'])}${fb}<div id="grid">${g}</div><small>After you answer: green hands raise, orange call, grey fold. The white box is yours. “s” means same suit, “o” different suits. This is a simplified beginner chart.</small>`}
+h=`<p><b>Before the flop: would you fold, call or raise?</b> The later you act, the more hands you can play.</p><div>${Q.h.map(c=>card(c)).join('')} <b>${{UTG:'You act first (UTG)',HJ:'Middle seat (HJ)',CO:'One before the dealer (CO)',BTN:'You are the dealer (BTN)',SB:'Small blind (SB)',BB:'Big blind (BB)'}[Q.pos]}</b>: ${Q.pos=='BB'?'the dealer has raised':'everyone before you folded'}</div>${btns(['Fold','Call','Raise'])}${fb}<div id="grid">${g}</div><small>After you answer: blue hands raise, orange call, grey fold. The white box is yours. “s” means same suit, “o” different suits. This is a simplified beginner chart.</small>`}
 else h=`<p><b>“Outs” are the unseen cards that complete your hand.</b> Count them, then double the number for your rough % chance on the next card. Call if that beats the % you have to pay.</p><div>Table cards ${Q.b.map(c=>card(c)).join('')}</div><div>Your hand ${Q.h.map(c=>card(c)).join('')}</div><p>Pot <b>${fmt(Q.pot)}</b>, opponent bets <b>${fmt(Q.bet)}</b></p><div class="row"><input id="qo" type="number" placeholder="Outs for a ${Q.what}"><input id="qe" type="number" placeholder="Your % chance"></div>${btns(['Call','Fold'])}${fb}`;
 h+=done?'<button class="g" id="nx">Next hand</button>':'';$('drill').innerHTML=h}
 $('drill').onclick=e=>{if(e.target.id=='nx')return newQ();const a=e.target.dataset.a;if(!a||done)return;let ok,why;
@@ -295,8 +299,9 @@ $('dep').onclick=()=>vaultMove(1);$('wd').onclick=()=>vaultMove(-1);
 const MENUS={tables:'tbtn',vault:'vbtn',keys:'kbtn'};
 function openMenu(id){const open=id&&$(id).hidden;for(const m in MENUS){$(m).hidden=true;$(MENUS[m]).setAttribute('aria-expanded',false)}if(open){const b=$(MENUS[id]);$(id).hidden=false;b.setAttribute('aria-expanded',true);$(id).style.top=b.getBoundingClientRect().bottom+scrollY+6+'px';if(id=='tables'){const r=b.getBoundingClientRect();$(id).style.left=Math.max(162,Math.min(r.left+r.width/2,innerWidth-162))+'px'}}}
 $('tbtn').onclick=()=>openMenu('tables');$('vbtn').onclick=()=>openMenu('vault');$('kbtn').onclick=()=>openMenu('keys');
-document.onclick=e=>{if(!e.target.closest('.menu,#tbtn,#vbtn,#kbtn'))openMenu()};document.onkeydown=e=>{const k=e.key.toLowerCase(),tag=e.target.tagName;
+document.onclick=e=>{const btn_=e.target.closest('button,summary');if(btn_&&e.detail)btn_.blur();if(!e.target.closest('.menu,#tbtn,#vbtn,#kbtn'))openMenu()};document.onkeydown=e=>{const k=e.key.toLowerCase(),tag=e.target.tagName;
 if(document.querySelector('dialog[open]'))return;if(k=='escape')return openMenu();if(e.metaKey||e.ctrlKey||e.altKey)return;
+if(k==' '&&!running&&!$('play').hidden&&(tag!='INPUT'||e.target.type=='range')&&(e.target.disabled||!e.target.matches('button,summary'))){e.preventDefault();if(!e.repeat)$('deal').click();return}
 if(tag=='INPUT'){if(k=='enter'&&e.target.id=='amt'){e.preventDefault();$('raise').click()}return}
 if((k==' '||k=='enter')&&(tag=='BUTTON'||tag=='SUMMARY'))return;
 const tab={1:'play',2:'prac',3:'coach'}[k];if(tab)return document.querySelector('[data-t='+tab+']').click();
