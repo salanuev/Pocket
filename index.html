@@ -355,4 +355,11 @@ header #tbtn{order:0;flex:1;min-width:0;white-space:nowrap}
 })();
 </script>
 <style>body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-@media(max-width:760px){#rail:not([hidden]){padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}}</style></body></html>
+@media(max-width:760px){#rail:not([hidden]){padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}}</style><style>
+/* Home Screen app: keep the header clear of the iPhone's status bar blur */
+@media(display-mode:standalone) and (max-width:760px){body{padding-top:calc(env(safe-area-inset-top) + 18px)!important}
+#table{height:calc(100dvh - 310px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}}
+@media(max-width:760px){#rail #sl{display:block;width:100%;height:30px;accent-color:#6f9be8}#rail:has(#amt:disabled) #sl{display:none}
+main:has(#rail:not([hidden])){padding-bottom:260px}}
+</style>
+</body></html>
